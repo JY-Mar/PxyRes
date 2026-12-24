@@ -3,8 +3,8 @@
 #!homepage=https://github.com/JY-Mar/PxyRes
 #!author=RuCu6,JY-Mar
 #!tag=Tencent,腾讯,TencentVideo,腾讯视频,去广告
-#!date=2026-10-29 14:46:06 GMT+8
-#!icon=https://jy-mar.github.io/PxyIco/App/TencentVideo.png
+#!date=2026-12-24 14:52:55 GMT+8
+#!icon=https://raw.githubusercontent.com/JY-Mar/PxyIco/main/resources/App/TencentVideo.png
 #!openUrl=https://apps.apple.com/app/id458318329
 #!loon_version=3.5.1(978)
 
@@ -32,9 +32,9 @@ DOMAIN,ap-guangzhou.cls.tencentcs.com,REJECT
 request if ${url} ~= /^https?:\/\/vv\.video\.qq\.com\/(diff|get)vmind/i then reject_dict(200)
 
 [Script]
-request if ${url} ~= /^https?:\/\/vv\.video\.qq\.com\/getvinfo/i then script("https://jy-mar.github.io/PxyScr/replace-body.js", "sppreviewtype=\\d*>>->>sppreviewtype=0丨spsrt=\\d*>>->>spsrt=0") with tag="移除视频片前广告", timeout=20, requires_body=true
-response if ${url} ~= /^https?:\/\/richmedia\.video\.qq\.com\/get_rich_media_info/i then script("https://jy-mar.github.io/PxyScr/TencentVideo/remove_richmedia_ads.js") with tag="移除富媒体广告", timeout=20, requires_body=true
-response if ${url} ~= /^https?:\/\/cache\.wuji\.qq\.com\/x\/api\/wuji_cache\/object/i then script("https://jy-mar.github.io/PxyScr/TencentVideo/remove_wuji_ads.js") with tag="移除无极广告", timeout=20, requires_body=true
+request if ${url} ~= /^https?:\/\/vv\.video\.qq\.com\/getvinfo/i then script("https://raw.githubusercontent.com/JY-Mar/PxyScr/main/scripts/replace-body.js", "sppreviewtype=\\d*>>->>sppreviewtype=0丨spsrt=\\d*>>->>spsrt=0") with tag="移除视频片前广告", timeout=20, requires_body=true
+response if ${url} ~= /^https?:\/\/richmedia\.video\.qq\.com\/get_rich_media_info/i then script("https://raw.githubusercontent.com/JY-Mar/PxyScr/main/scripts/TencentVideo/remove_richmedia_ads.js") with tag="移除富媒体广告", timeout=20, requires_body=true
+response if ${url} ~= /^https?:\/\/cache\.wuji\.qq\.com\/x\/api\/wuji_cache\/object/i then script("https://raw.githubusercontent.com/JY-Mar/PxyScr/main/scripts/TencentVideo/remove_wuji_ads.js") with tag="移除无极广告", timeout=20, requires_body=true
 
 [MITM]
 hostname = vv.video.qq.com, richmedia.video.qq.com, cache.wuji.qq.com
