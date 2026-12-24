@@ -3,33 +3,64 @@
 #!homepage=https://github.com/JY-Mar/PxyRes
 #!author=Mixed,ddgksf2013,可莉🅥,RuCu6,JY-Mar
 #!tag=彩云天气,去广告
-#!date=2026-10-29 14:45:39 GMT+8
+#!date=2026-12-24 14:25:00 GMT+8
 #!icon=https://jy-mar.github.io/PxyIco/App/ColorfulCloudsPro.png
 #!openUrl=https://apps.apple.com/app/id1067198688
-#!loon_version=3.5.1(978)
+#!loon_version=3.5.1(983)
+
+# 规则说明：
+# 1. 新版 Rewrite 语法为 3.5.1(978)+，新版 Script 的 if...then script() 语法为 3.5.1(983)+，
+#    因此 loon_version 提升到 3.5.1(983)，否则 Script 段在旧 build 上会被忽略。
+# 2. [Rule] 只保留 DNS/TCP 层直接可断的广告与上报域名；ad.cyapi.cn 在连接层就 REJECT，
+#    不再写 MITM/Rewrite，避免规则与复写重复打架。
+# 3. [Rewrite] 仅在请求阶段把付费/试用卡接口直接返回 {}，不再拦截 starplucker 的 config/cypage、
+#    notification/message_center、operation/homefeatures，因为请求阶段被 Rewrite 终止后
+#    Response Script 不会执行，会让下面脚本里准备好的空结构（data/messages/popups）发不出去，
+#    并导致 40day/conditions、home/conditions 这类页面配置接口被错误地返回 {}。
+# 4. [Script] 正则统一补右边界 (\?|$)，避免 /v2/user 误命中 /api/v2/user_detail。
+# 5. [MITM] 收敛到真正需要解密的 3 个 host：ad.cyapi.cn 不再解密，cdn-w.caiyunapp.com（纯图片 CDN）
+#    和 api.caiyunapp.com（仅被 activity 脚本使用）先移除，减少天气流量被解密带来的异常风险。
 
 [Rule]
-DOMAIN,abyss.cyapi.cn,REJECT
+# 普通版开屏/信息流广告域名：连接层直接断开
 DOMAIN,ad.cyapi.cn,REJECT
+# 上报/埋点域名：直接断开，避免上传设备与使用信息
 DOMAIN,gather.colorfulclouds.net,REJECT
 
 [Rewrite]
-request if ${url} ~= /^https?:\/\/ad\.cyapi\.cn\/v\d/i then reject(200)
+# 付费入口/亲友卡/试用卡/商品页：直接返回空 JSON，隐藏付费推广（不影响用户登录与手机号接口）
 request if ${url} ~= /^https:\/\/biz\.cyapi\.cn\/(p\/v1\/entries|p\/v1\/trial_card\/info|v2\/product)/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/starplucker\.cyapi\.cn\/v3\/(config\/cypage\/\w+\/conditions|notification\/message_center|operation\/homefeatures)/i then reject_dict(200)
 
 [Script]
-response if ${url} ~= /^https?:\/\/biz\.cyapi\.cn\/api\/v\d\/user_detail/i then script("https://jy-mar.github.io/PxyScr/ColorfulClouds/remove_ads.js") with tag="移除用户详细信息", timeout=20, requires_body=true
-response if ${url} ~= /^https?:\/\/biz\.cyapi\.cn\/v\d\/user/i then script("https://jy-mar.github.io/PxyScr/ColorfulClouds/remove_ads.js") with tag="改写用户信息", timeout=20, requires_body=true
-response if ${url} ~= /^https?:\/\/wrapper\.cyapi\.cn\/v\d\/activity/i then script("https://jy-mar.github.io/PxyScr/ColorfulClouds/remove_ads.js") with tag="去广告", timeout=20, requires_body=true
-response if ${url} ~= /^https?:\/\/api\.caiyunapp\.com\/v\d\/activity/i then script("https://jy-mar.github.io/PxyScr/ColorfulClouds/remove_ads.js") with tag="移除AI助手", timeout=20, requires_body=true
-response if ${url} ~= /^https?:\/\/starplucker\.cyapi\.cn\/v\d\/operation\/homefeatures/i then script("https://jy-mar.github.io/PxyScr/ColorfulClouds/remove_ads.js") with tag="移除APP内部消息", timeout=20, requires_body=true
-response if ${url} ~= /^https?:\/\/starplucker\.cyapi\.cn\/v\d\/notification\/message_center/i then script("https://jy-mar.github.io/PxyScr/ColorfulClouds/remove_ads.js") with tag="移除工具箱", timeout=20, requires_body=true
-response if ${url} ~= /^https?:\/\/starplucker\.cyapi\.cn\/v\d\/config\/cypage/i then script("https://jy-mar.github.io/PxyScr/ColorfulClouds/remove_ads.js") with tag="移除弹窗广告", timeout=20, requires_body=true
-response if ${url} ~= /^https?:\/\/starplucker\.cyapi\.cn\/v\d\/operation\/feeds/i then script("https://jy-mar.github.io/PxyScr/ColorfulClouds/remove_ads.js") with tag="移除工具箱", timeout=20, requires_body=true
-response if ${url} ~= /^https?:\/\/starplucker\.cyapi\.cn\/v\d\/operation\/banners/i then script("https://jy-mar.github.io/PxyScr/ColorfulClouds/remove_ads.js") with tag="移除Banner", timeout=20, requires_body=true
-response if ${url} ~= /^https?:\/\/starplucker\.cyapi\.cn\/v\d\/operation\/features/i then script("https://jy-mar.github.io/PxyScr/ColorfulClouds/remove_ads.js") with tag="移除工具箱", timeout=20, requires_body=true
-response if ${url} ~= /^https?:\/\/starplucker\.cyapi\.cn\/v\d\/campaigns/i then script("https://jy-mar.github.io/PxyScr/ColorfulClouds/remove_ads.js") with tag="移除推广信息", timeout=20, requires_body=true
+# 用户详情（含绑定手机号、VIP 信息）：由脚本只改写 vip_info 内的会员字段，其余字段原样保留
+response if ${url} ~= /^https?:\/\/biz\.cyapi\.cn\/api\/v\d\/user_detail(\?|$)/i then script("https://jy-mar.github.io/PxyScr/ColorfulClouds/remove_ads.js") with tag="改写用户详情VIP", timeout=20, requires_body=true
+# 旧版用户信息接口：由脚本在 result 内写入 VIP 字段（与 user_detail 互斥，不会重复命中）
+response if ${url} ~= /^https?:\/\/biz\.cyapi\.cn\/v\d\/user(\?|$)/i then script("https://jy-mar.github.io/PxyScr/ColorfulClouds/remove_ads.js") with tag="改写用户信息VIP", timeout=20, requires_body=true
+# 天气助手/彩云AI 悬浮窗与底栏入口：清空 activities，type_id=A03 为底栏配置
+response if ${url} ~= /^https?:\/\/wrapper\.cyapi\.cn\/v\d\/activity/i then script("https://jy-mar.github.io/PxyScr/ColorfulClouds/remove_ads.js") with tag="移除悬浮窗与底栏入口", timeout=20, requires_body=true
+# 彩云AI 活动接口（api.caiyunapp.com）：同上，返回空活动列表
+response if ${url} ~= /^https?:\/\/api\.caiyunapp\.com\/v\d\/activity/i then script("https://jy-mar.github.io/PxyScr/ColorfulClouds/remove_ads.js") with tag="移除AI助手入口", timeout=20, requires_body=true
+# 首页工具箱/功能入口：返回 {data: []}
+response if ${url} ~= /^https?:\/\/starplucker\.cyapi\.cn\/v\d\/operation\/homefeatures/i then script("https://jy-mar.github.io/PxyScr/ColorfulClouds/remove_ads.js") with tag="移除首页工具箱", timeout=20, requires_body=true
+# APP 内部消息中心：返回 {messages: []}
+response if ${url} ~= /^https?:\/\/starplucker\.cyapi\.cn\/v\d\/notification\/message_center/i then script("https://jy-mar.github.io/PxyScr/ColorfulClouds/remove_ads.js") with tag="移除站内消息", timeout=20, requires_body=true
+# 页面配置（弹窗/动作）：返回 {popups: [], actions: []}
+response if ${url} ~= /^https?:\/\/starplucker\.cyapi\.cn\/v\d\/config\/cypage/i then script("https://jy-mar.github.io/PxyScr/ColorfulClouds/remove_ads.js") with tag="移除页面弹窗配置", timeout=20, requires_body=true
+# 发现页瀑布流：仅保留真实文章/带“人查看”热度的条目
+response if ${url} ~= /^https?:\/\/starplucker\.cyapi\.cn\/v\d\/operation\/feeds/i then script("https://jy-mar.github.io/PxyScr/ColorfulClouds/remove_ads.js") with tag="清理发现瀑布流", timeout=20, requires_body=true
+# 发现页 Banner：清空 data
+response if ${url} ~= /^https?:\/\/starplucker\.cyapi\.cn\/v\d\/operation\/banners/i then script("https://jy-mar.github.io/PxyScr/ColorfulClouds/remove_ads.js") with tag="移除发现Banner", timeout=20, requires_body=true
+# 发现页宫格：仅保留 cy:// 原生页入口
+response if ${url} ~= /^https?:\/\/starplucker\.cyapi\.cn\/v\d\/operation\/features/i then script("https://jy-mar.github.io/PxyScr/ColorfulClouds/remove_ads.js") with tag="清理发现宫格", timeout=20, requires_body=true
+# 官方活动/推广位：返回 {campaigns: []}
+response if ${url} ~= /^https?:\/\/starplucker\.cyapi\.cn\/v\d\/campaigns/i then script("https://jy-mar.github.io/PxyScr/ColorfulClouds/remove_ads.js") with tag="移除官方活动", timeout=20, requires_body=true
 
 [MITM]
-hostname = biz.cyapi.cn, starplucker.cyapi.cn, ad.cyapi.cn, api.caiyunapp.com, cdn-w.caiyunapp.com, wrapper.cyapi.cn
+# 仅保留脚本真正需要改写响应的域名：
+# - biz.cyapi.cn：用户信息/手机号相关接口
+# - starplucker.cyapi.cn：运营配置/发现页接口
+# - wrapper.cyapi.cn：activity 悬浮窗与底栏入口
+# 说明：ad.cyapi.cn 已在 [Rule] 直接 REJECT，无需解密；
+#      cdn-w.caiyunapp.com 仅为图片 CDN，无脚本改写，不再解密；
+#      api.caiyunapp.com 仅 AI 助手 activity 用到，先移除，确认天气正常后如需再单独加回。
+hostname = biz.cyapi.cn, starplucker.cyapi.cn, wrapper.cyapi.cn
