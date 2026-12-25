@@ -1,10 +1,10 @@
 # NAME            : GamesIntl
 # AUTHOR          : JY-Mar
 # REPO            : https://github.com/JY-Mar/PxyRes
-# UPDATED         : 2026-10-29 11:42:05 GMT+8
-# DOMAIN-SUFFIX   : 12
+# UPDATED         : 2026-12-25 14:52:49 GMT+8
+# DOMAIN-SUFFIX   : 13
 # DOMAIN-KEYWORD  : 1
-# TOTAL           : 13
+# TOTAL           : 14
 
 payload:
   # Monster Hunter Outlanders
@@ -21,4 +21,5 @@ payload:
   - DOMAIN-SUFFIX,garena.com
   - DOMAIN-SUFFIX,garenanow.com
   - DOMAIN-SUFFIX,garena.live
+  - DOMAIN-SUFFIX,deltaverse.com
   - IP-ASN,132203,no-resolve
