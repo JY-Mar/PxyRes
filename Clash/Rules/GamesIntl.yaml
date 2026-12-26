@@ -1,11 +1,11 @@
 # NAME            : GamesIntl
 # AUTHOR          : JY-Mar
 # REPO            : https://github.com/JY-Mar/PxyRes
-# UPDATED         : 2026-12-26 12:02:25 GMT+8
+# UPDATED         : 2026-12-26 12:18:53 GMT+8
 # DOMAIN-SUFFIX   : 14
 # DOMAIN-KEYWORD  : 1
-# IP-CIDR         : 1
-# TOTAL           : 16
+# IP-CIDR         : 2
+# TOTAL           : 17
 
 payload:
   # Monster Hunter Outlanders
@@ -26,3 +26,4 @@ payload:
   - DOMAIN-SUFFIX,intlgame.com
   - IP-ASN,132203,no-resolve
   - IP-CIDR,43.174.230.141/32,no-resolve
+  - IP-CIDR,43.174.231.141/32,no-resolve
