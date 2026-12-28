@@ -3,23 +3,11 @@
 #!homepage=https://github.com/JY-Mar/PxyRes
 #!author=Mixed,ddgksf2013,可莉🅥,RuCu6,JY-Mar
 #!tag=彩云天气,去广告
-#!date=2026-12-24 14:52:55 GMT+8
+#!date=2026-12-28 15:41:48 GMT+8
+#!type=normal
 #!icon=https://raw.githubusercontent.com/JY-Mar/PxyIco/main/resources/App/ColorfulCloudsPro.png
 #!openUrl=https://apps.apple.com/app/id1067198688
 #!loon_version=3.5.1(983)
-
-# 规则说明：
-# 1. 新版 Rewrite 语法为 3.5.1(978)+，新版 Script 的 if...then script() 语法为 3.5.1(983)+，
-#    因此 loon_version 提升到 3.5.1(983)，否则 Script 段在旧 build 上会被忽略。
-# 2. [Rule] 只保留 DNS/TCP 层直接可断的广告与上报域名；ad.cyapi.cn 在连接层就 REJECT，
-#    不再写 MITM/Rewrite，避免规则与复写重复打架。
-# 3. [Rewrite] 仅在请求阶段把付费/试用卡接口直接返回 {}，不再拦截 starplucker 的 config/cypage、
-#    notification/message_center、operation/homefeatures，因为请求阶段被 Rewrite 终止后
-#    Response Script 不会执行，会让下面脚本里准备好的空结构（data/messages/popups）发不出去，
-#    并导致 40day/conditions、home/conditions 这类页面配置接口被错误地返回 {}。
-# 4. [Script] 正则统一补右边界 (\?|$)，避免 /v2/user 误命中 /api/v2/user_detail。
-# 5. [MITM] 收敛到真正需要解密的 3 个 host：ad.cyapi.cn 不再解密，cdn-w.caiyunapp.com（纯图片 CDN）
-#    和 api.caiyunapp.com（仅被 activity 脚本使用）先移除，减少天气流量被解密带来的异常风险。
 
 [Rule]
 # 普通版开屏/信息流广告域名：连接层直接断开
