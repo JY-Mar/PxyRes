@@ -3,7 +3,7 @@
 #!homepage=https://github.com/JY-Mar/PxyRes
 #!author=JY-Mar
 #!tag=Tencent,腾讯,TencentVideo,腾讯视频,去广告
-#!date=2026-12-28 17:48:28 GMT+8
+#!date=2026-12-28 18:15:27 GMT+8
 #!type=normal
 #!icon=https://raw.githubusercontent.com/JY-Mar/PxyIco/main/resources/App/TencentVideo.png
 #!openUrl=https://apps.apple.com/app/id458318329
@@ -17,22 +17,43 @@
 PROTOCOL,QUIC,REJECT
 AND,((PROTOCOL,UDP),(DEST-PORT,443)),REJECT
 
-# ============ 广告素材 / 投放 / 上报域名（均为本次抓包实际命中） ============
-# 广点通广告素材 CDN：抓包中 51 次请求，全部是广告图片（开屏/焦点图/信息流素材）
+# ============ 广告配置 / 投放 / 素材 / 追踪域名（从源头断掉广告 SDK） ============
+# 17:50 真机日志关键结论：脚本已成功改写 iacc 配置、i.video 首页、svv getvinfo，但界面广告一个没少；
+# 且启动阶段没有任何广告素材下载请求（pgdt/gdt/l.qq 全被拦），说明展示的是 App 沙盒里缓存的旧广告 / 旧配置。
+# 下面按社区实测有效的腾讯视频规则集，直接 REJECT 广告配置与下发源，配合卸载重装清缓存。
+# 广告 SDK 配置下发（iacc，抓包 23 次；改配置不够彻底，直接断掉 ad SDK 初始化）
+DOMAIN,iacc.qq.com,REJECT
+# 远程配置/策略下发（抓包 17 次、单包 59~75KB 加密，社区规则拦截）
+DOMAIN,rdelivery.qq.com,REJECT
+# 富媒体广告（播放链路出现，未加密）
+DOMAIN,richmedia.video.qq.com,REJECT
+# 腾讯广告服务 / 曝光统计
+DOMAIN,ad.tencentvideo.com,REJECT
+DOMAIN,adstats.tencentvideo.com,REJECT
+# 广点通广告素材 CDN（抓包 51 次）
 DOMAIN,pgdt.gtimg.cn,REJECT
 # 广点通投放与上报：v3 / vr / rpt / isrpt-vn / xs .gdt.qq.com
 DOMAIN-SUFFIX,gdt.qq.com,REJECT
-# 广告素材域名：出现在首页 MVLPageService 广告响应里（如 review.gdtimg.com）
+# 广告素材域名：review.gdtimg.com / adsmind.gdtimg.com
 DOMAIN-SUFFIX,gdtimg.com,REJECT
+DOMAIN-SUFFIX,ugdtimg.com,REJECT
 # 腾讯广告服务与曝光上报：news / lives / p / p2 .l.qq.com
 #   iacc 下发的广告配置中 adServerDomain=http://news.l.qq.com、prerollAdDomain=http://lives.l.qq.com/livemsg
-#   抓包中实际出现 p.l.qq.com/ping（曝光上报）与 p2.l.qq.com
 DOMAIN-SUFFIX,l.qq.com,REJECT
-
-# ============ 可选补充（本次抓包未出现，按需取消注释） ============
-# DOMAIN-SUFFIX,ugdtimg.com,REJECT
-# DOMAIN,ad.tencentvideo.com,REJECT
-# DOMAIN,adstats.tencentvideo.com,REJECT
+# 活动 / 弹窗 / 轮询 / 上报类（社区规则集）
+DOMAIN,activity.video.qq.com,REJECT
+DOMAIN,tux.qq.com,REJECT
+DOMAIN,ugchsy.gtimg.com,REJECT
+DOMAIN-SUFFIX,static-res.qq.com,REJECT
+# 播放链路实际出现 api6.poll.video.qq.com（社区拦截 api.poll.video.qq.com）
+DOMAIN-SUFFIX,poll.video.qq.com,REJECT
+DOMAIN-SUFFIX,video.mpush.qq.com,REJECT
+# 信息上报 / 监控（非广告素材，减少噪音）
+DOMAIN,info4.video.qq.com,REJECT
+DOMAIN,info6.video.qq.com,REJECT
+DOMAIN,rmonitor.qq.com,REJECT
+DOMAIN,aegis.qq.com,REJECT
+# 注意：ugd.gtimg.com 是会员 icon 等正常 UI 图片，不能拦；vpic-cover / vcover / puui.qpic.cn 是正常封面图，不能拦。
 
 [Script]
 # 播放信息接口：清理贴片/中插广告（vi.ad）、进度条广告点（vi.dotinfo）、banner/上报开关（vi.adpass）
@@ -40,14 +61,13 @@ DOMAIN-SUFFIX,l.qq.com,REJECT
 # 真机播放链路还会走 vv.video.qq.com/getvinfo（XML，含 <adpass>/<dotinfo>/<ad>），这里一并交给脚本按返回格式分流
 # 新版 Script 语法（Loon 3.5.1 (983)+）：response if ${url} ~= /正则/i then script(...) with ...
 response if ${url} ~= /^https?:\/\/(?:svv|vv)\.video\.qq\.com\//i then script("https://raw.githubusercontent.com/JY-Mar/PxyScr/main/scripts/TencentVideo/remove_ads.js") with tag="腾讯视频-播放广告清理", timeout=20, debug=true, requires_body=true
-# 广告 SDK 配置：51 字节二进制头 + JSON + 8 字节尾，必须二进制模式 + 等长改写，关闭开屏/挂件/缓存信息流广告
-response if ${url} ~= /^https?:\/\/iacc\.qq\.com\//i then script("https://raw.githubusercontent.com/JY-Mar/PxyScr/main/scripts/TencentVideo/remove_ads.js") with tag="腾讯视频-开屏广告配置", timeout=20, debug=true, requires_body=true, binary_body_mode=true
-# 首页/频道页/弹窗/加载页广告：i.video.qq.com 走 trpc protobuf（HTTP/2 单路径 /，只能按响应体判断业务），必须二进制模式；
+# 首页/频道页/弹窗/加载页/详情页/个人中心广告：i.video.qq.com 走 trpc protobuf（HTTP/2 单路径 /，只能按响应体判断业务），必须二进制模式；
 # 脚本解析 protobuf 后删广告 Any 所在列表项、重算各级长度，并同步更新 16 字节头里的总长度
-# 覆盖：首页焦点图贴片广告、首页信息流视频卡片广告、下拉刷新广告、GetFloatActivity 预约/通知开启弹窗、AccessPromotion 加载页贴片广告
+# 覆盖：首页焦点图贴片广告、首页信息流视频卡片广告、下拉刷新广告、GetFloatActivity 预约/通知开启弹窗、AccessPromotion 加载页贴片广告，并兜底匹配任意 AdXxx / InnerAdXxx 广告类型
 response if ${url} ~= /^https?:\/\/i\.video\.qq\.com\//i then script("https://raw.githubusercontent.com/JY-Mar/PxyScr/main/scripts/TencentVideo/remove_ads.js") with tag="腾讯视频-首页广告清理", timeout=20, debug=true, requires_body=true, binary_body_mode=true
 # 加载自检：在 Loon「配置 → 脚本」里手动点一次，弹通知/写日志即说明 JS 已被正确加载（不依赖抓包）
 generic then script("https://raw.githubusercontent.com/JY-Mar/PxyScr/main/scripts/TencentVideo/remove_ads.js", "selftest") with tag="腾讯视频去广告·加载自检", timeout=20
 
 [Mitm]
-hostname = svv.video.qq.com, vv.video.qq.com, iacc.qq.com, i.video.qq.com
+# iacc.qq.com 已改为 REJECT，不再需要 MITM；下面额外加入几个排查用 host（只放行不改写，日志里可看到它们的具体请求/响应，仍为广告链路就下一轮补规则）
+hostname = svv.video.qq.com, vv.video.qq.com, i.video.qq.com, tv6.video.qq.com, tab.video.qq.com, h5vv.video.qq.com, pl.video.qq.com, vv6.video.qq.com
