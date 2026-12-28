@@ -3,13 +3,19 @@
 #!homepage=https://github.com/JY-Mar/PxyRes
 #!author=JY-Mar
 #!tag=Tencent,腾讯,TencentVideo,腾讯视频,去广告
-#!date=2026-12-28 16:43:31 GMT+8
+#!date=2026-12-28 16:58:01 GMT+8
 #!type=normal
 #!icon=https://raw.githubusercontent.com/JY-Mar/PxyIco/main/resources/App/TencentVideo.png
 #!openUrl=https://apps.apple.com/app/id458318329
 #!loon_version=3.5.1(983)
 
 [Rule]
+# ============ 先禁 QUIC（UDP 443）：强制这几个接口走 TCP/HTTPS，否则 HTTP/3 无法被 MITM 解密，脚本根本不会触发 ============
+AND,((DOMAIN,svv.video.qq.com),(PROTOCOL,UDP),(DEST-PORT,443)),REJECT
+AND,((DOMAIN,vv.video.qq.com),(PROTOCOL,UDP),(DEST-PORT,443)),REJECT
+AND,((DOMAIN,iacc.qq.com),(PROTOCOL,UDP),(DEST-PORT,443)),REJECT
+AND,((DOMAIN,i.video.qq.com),(PROTOCOL,UDP),(DEST-PORT,443)),REJECT
+
 # ============ 广告素材 / 投放 / 上报域名（均为本次抓包实际命中） ============
 # 广点通广告素材 CDN：抓包中 51 次请求，全部是广告图片（开屏/焦点图/信息流素材）
 DOMAIN,pgdt.gtimg.cn,REJECT
