@@ -3,18 +3,19 @@
 #!homepage=https://github.com/JY-Mar/PxyRes
 #!author=JY-Mar
 #!tag=Tencent,腾讯,TencentVideo,腾讯视频,去广告
-#!date=2026-12-28 17:10:22 GMT+8
+#!date=2026-12-28 17:41:47 GMT+8
 #!type=normal
 #!icon=https://raw.githubusercontent.com/JY-Mar/PxyIco/main/resources/App/TencentVideo.png
 #!openUrl=https://apps.apple.com/app/id458318329
 #!loon_version=3.5.1(983)
 
 [Rule]
-# ============ 先禁 QUIC（UDP 443）：强制这几个接口走 TCP/HTTPS，否则 HTTP/3 无法被 MITM 解密，脚本根本不会触发 ============
-AND,((DOMAIN,svv.video.qq.com),(PROTOCOL,UDP),(DEST-PORT,443)),REJECT
-AND,((DOMAIN,vv.video.qq.com),(PROTOCOL,UDP),(DEST-PORT,443)),REJECT
-AND,((DOMAIN,iacc.qq.com),(PROTOCOL,UDP),(DEST-PORT,443)),REJECT
-AND,((DOMAIN,i.video.qq.com),(PROTOCOL,UDP),(DEST-PORT,443)),REJECT
+# ============ 全局禁 QUIC（UDP 443）：强制全设备走 TCP/HTTPS ============
+# 真机日志显示：腾讯视频用 HTTPDNS 解析后直接对 IP:443 走 QUIC（Loon 日志「Quic SNI:(null)」→ GEOIP,cn,DIRECT），
+# 这类连接既匹配不到 DOMAIN 规则，也不会被 MITM 解密，脚本完全看不到 → 拿到的仍是带广告的原始响应。
+# 原先按域名写的 4 条 AND 规则对 SNI 为空的 QUIC 流不生效，所以必须用不依赖 SNI 的全局规则兜底；
+# 封掉 UDP 443 后 App 会自动回退到 TCP/TLS，从而进入 MITM + 脚本链路。
+AND,((PROTOCOL,UDP),(DEST-PORT,443)),REJECT
 
 # ============ 广告素材 / 投放 / 上报域名（均为本次抓包实际命中） ============
 # 广点通广告素材 CDN：抓包中 51 次请求，全部是广告图片（开屏/焦点图/信息流素材）
