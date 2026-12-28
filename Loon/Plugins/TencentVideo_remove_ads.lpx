@@ -3,7 +3,7 @@
 #!homepage=https://github.com/JY-Mar/PxyRes
 #!author=JY-Mar
 #!tag=Tencent,腾讯,TencentVideo,腾讯视频,去广告
-#!date=2026-12-28 16:58:01 GMT+8
+#!date=2026-12-28 17:10:22 GMT+8
 #!type=normal
 #!icon=https://raw.githubusercontent.com/JY-Mar/PxyIco/main/resources/App/TencentVideo.png
 #!openUrl=https://apps.apple.com/app/id458318329
@@ -38,14 +38,15 @@ DOMAIN-SUFFIX,l.qq.com,REJECT
 # 抓包：svv.video.qq.com/batchvinfo（POST，JSON，video_info 为转义后的 JSON 字符串）、svv.video.qq.com/getvinfo
 # 真机播放链路还会走 vv.video.qq.com/getvinfo（XML，含 <adpass>/<dotinfo>/<ad>），这里一并交给脚本按返回格式分流
 # 新版 Script 语法（Loon 3.5.1 (983)+）：response if ${url} ~= /正则/i then script(...) with ...
-response if ${url} ~= /^https?:\/\/(?:svv|vv)\.video\.qq\.com\//i then script("https://raw.githubusercontent.com/JY-Mar/PxyScr/main/scripts/TencentVideo/remove_ads.js") with tag="腾讯视频-播放广告清理", timeout=20, requires_body=true
+response if ${url} ~= /^https?:\/\/(?:svv|vv)\.video\.qq\.com\//i then script("https://raw.githubusercontent.com/JY-Mar/PxyScr/main/scripts/TencentVideo/remove_ads.js") with tag="腾讯视频-播放广告清理", timeout=20, debug=true, requires_body=true
 # 广告 SDK 配置：51 字节二进制头 + JSON + 8 字节尾，必须二进制模式 + 等长改写，关闭开屏/挂件/缓存信息流广告
-response if ${url} ~= /^https?:\/\/iacc\.qq\.com\//i then script("https://raw.githubusercontent.com/JY-Mar/PxyScr/main/scripts/TencentVideo/remove_ads.js") with tag="腾讯视频-开屏广告配置", timeout=20, requires_body=true, binary_body_mode=true
+response if ${url} ~= /^https?:\/\/iacc\.qq\.com\//i then script("https://raw.githubusercontent.com/JY-Mar/PxyScr/main/scripts/TencentVideo/remove_ads.js") with tag="腾讯视频-开屏广告配置", timeout=20, debug=true, requires_body=true, binary_body_mode=true
 # 首页/频道页/弹窗/加载页广告：i.video.qq.com 走 trpc protobuf（HTTP/2 单路径 /，只能按响应体判断业务），必须二进制模式；
 # 脚本解析 protobuf 后删广告 Any 所在列表项、重算各级长度，并同步更新 16 字节头里的总长度
 # 覆盖：首页焦点图贴片广告、首页信息流视频卡片广告、下拉刷新广告、GetFloatActivity 预约/通知开启弹窗、AccessPromotion 加载页贴片广告
-response if ${url} ~= /^https?:\/\/i\.video\.qq\.com\//i then script("https://raw.githubusercontent.com/JY-Mar/PxyScr/main/scripts/TencentVideo/remove_ads.js") with tag="腾讯视频-首页广告清理", timeout=20, requires_body=true, binary_body_mode=true
-
+response if ${url} ~= /^https?:\/\/i\.video\.qq\.com\//i then script("https://raw.githubusercontent.com/JY-Mar/PxyScr/main/scripts/TencentVideo/remove_ads.js") with tag="腾讯视频-首页广告清理", timeout=20, debug=true, requires_body=true, binary_body_mode=true
+# 加载自检：在 Loon「配置 → 脚本」里手动点一次，弹通知/写日志即说明 JS 已被正确加载（不依赖抓包）
+generic then script("https://raw.githubusercontent.com/JY-Mar/PxyScr/main/scripts/TencentVideo/remove_ads.js", "selftest") with tag="腾讯视频去广告·加载自检", timeout=20
 
 [Mitm]
 hostname = svv.video.qq.com, vv.video.qq.com, iacc.qq.com, i.video.qq.com
