@@ -10,11 +10,11 @@
 #!loon_version=3.5.1(983)
 
 [Rule]
-# ============ 全局禁 QUIC（UDP 443）：强制全设备走 TCP/HTTPS ============
-# 真机日志显示：腾讯视频用 HTTPDNS 解析后直接对 IP:443 走 QUIC（Loon 日志「Quic SNI:(null)」→ GEOIP,cn,DIRECT），
-# 这类连接既匹配不到 DOMAIN 规则，也不会被 MITM 解密，脚本完全看不到 → 拿到的仍是带广告的原始响应。
-# 原先按域名写的 4 条 AND 规则对 SNI 为空的 QUIC 流不生效，所以必须用不依赖 SNI 的全局规则兜底；
-# 封掉 UDP 443 后 App 会自动回退到 TCP/TLS，从而进入 MITM + 脚本链路。
+# ============ 全局禁 QUIC：强制全设备走 TCP/HTTPS ============
+# 17:42 真机日志证实：腾讯视频对 153.3.149.224:443 等 i.video / iacc 服务器仍走 QUIC（日志「Quic SNI:(null)」→ 直接匹配 GEOIP,cn,DIRECT），
+# 之前只写 PROTOCOL,UDP 的 AND 规则在 Loon 里匹配不到（Loon 把 QUIC 单独归类为 QUIC 协议，不当作普通 UDP），
+# 所以 QUIC 流量继续直连绕过 MITM，拿到未清理的广告响应。这里直接用 Loon 的 QUIC 协议规则兜底。
+PROTOCOL,QUIC,REJECT
 AND,((PROTOCOL,UDP),(DEST-PORT,443)),REJECT
 
 # ============ 广告素材 / 投放 / 上报域名（均为本次抓包实际命中） ============
